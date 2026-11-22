@@ -1,5 +1,5 @@
 ================================================================================
- SAMPLE OUTPUT — zigbee_trace_runner.py  (offline passive analyzer), release v1.0.2
+ SAMPLE OUTPUT — zigbee_trace_runner.py  (offline passive analyzer), release v1.0.0
 ================================================================================
  Reference artifact for the paper (Sections 5 and 10; Supplementary File S1).
 

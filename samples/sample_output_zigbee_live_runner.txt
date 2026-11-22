@@ -1,5 +1,5 @@
 ================================================================================
- SAMPLE OUTPUT — zigbee_live_runner.py  (online / real-time monitor), release v1.0.2
+ SAMPLE OUTPUT — zigbee_live_runner.py  (online / real-time monitor), release v1.0.0
 ================================================================================
  Reference artifact for the paper (Section 10.2; Supplementary File S1).
 
