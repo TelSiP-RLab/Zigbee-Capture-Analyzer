@@ -1,0 +1,406 @@
+================================================================================
+ SAMPLE OUTPUT — zigbee_live_runner.py  (online / real-time monitor), release v1.0.2
+================================================================================
+ Reference artifact for the paper (Section 10.2; Supplementary File S1).
+
+ Hardware (real use): nRF52840 dongle running nRF Sniffer for 802.15.4, via tshark.
+ This sample was produced with tests/fake_tshark, which replays the study captures
+ through the tool's capture interface, one capture per scan slot (11→C01, 12→C12,
+ 13→C02, 14→C03, 15→C04, 16→C05, 17→C06, 18→C07, 19→C08, 20→C09, 21→C10, 22→C11).
+ The channel column therefore indexes the replayed capture, not a live RF channel;
+ in the testbed the legacy and R23.2 networks were on channels 13 and 16.
+ The live scan uses coarse per-window states (PROTECTED(DLK) = DLK negotiation seen
+ in the window); the per-capture verdicts of the paper come from the offline analyzer.
+================================================================================
+
+>>> PHASES 1-2 : CHANNEL SCAN + PROPOSALS
+ $ python3 apps/online/zigbee_live_runner.py --scan-seconds 10
+
+--------------------------------------------------------------------------------------
+  FIRST-RUN SETUP — no config found, creating zigbee_live.conf
+--------------------------------------------------------------------------------------
+  Sniffer type [nrf]/ti/whsniff:   Using the only matching interface: nrf802154_sniffer_/dev/ttyACM0
+  Created network_keys.txt from template (DEMO values — edit it with your own).
+  Created install_codes.txt from template (DEMO values — edit it with your own).
+  Saved zigbee_live.conf. Re-run anytime; use --reconfigure to redo this setup.
+--------------------------------------------------------------------------------------
+======================================================================================
+  Zigbee ONLINE commissioning-security monitor  (live companion to zigbee_trace_runner)
+  engine: zbsec.engine   public key: ZigBeeAlliance09  key-transport 4bab0f173e1434a2d572e1c1ef478782
+  interface: nrf802154_sniffer_/dev/ttyACM0
+  capture  : tshark -i nrf802154_sniffer_/dev/ttyACM0 --channel <ch> -a duration:<dwell> -w <tmp> -q
+  Credentials loaded: 2 network key(s), 3 install code(s) [CRC ok 3, bad 0], 1 passcode(s), 0 link key(s)
+  from: network_keys.txt, install_codes.txt
+======================================================================================
+======================================================================================
+  PHASE 1 — CHANNEL SCAN   (16 channels, ~0.62 s each, 10 s total)
+======================================================================================
+  ch   state    frames    data   PANs  devices        notes
+  ----------------------------------------------------------------------------------
+  11   RECOVERED      71      34      1  0x097a         legacy-key! join-cmd
+  12   MIXED-EXPOSED     275     172      1  0x6469         legacy-key! DLK-neg join-cmd
+  13   PROTECTED(DLK)     131      86      2  0x74d0,0xb565  DLK-neg
+  14   PROTECTED(DLK)     187     106      2  0x95d5,0xa84b  DLK-neg
+  15   PROTECTED(DLK)     218     132      1  0x8836         DLK-neg
+  16   PROTECTED(DLK)     209     123      2  0x1c72,0x387e  DLK-neg
+  17   PROTECTED(DLK)     391     293      1  0x43b8         DLK-neg
+  18   ESTABLISHED      93      47      1  0x387e         
+  19   PROTECTED(DLK)     441     332      2  0x1c72,0x1eed  DLK-neg
+  20   PROTECTED(DLK)    6222    3188      1  0x5064         DLK-neg
+  21   PROTECTED(DLK)     162     105      2  0x5064,0xcac6  DLK-neg rotation
+  22   PROTECTED(DLK)     459     251      2  0x2a91,0xcac6  DLK-neg rotation
+  23   idle          0       0      0  -              
+  24   idle          0       0      0  -              
+  25   idle          0       0      0  -              
+  26   idle          0       0      0  -              
+
+======================================================================================
+  PHASE 2 — TRAFFIC-ANALYSIS OPPORTUNITIES
+======================================================================================
+
+  Channel 12  [MIXED-EXPOSED]  — 275 frames, 2 device(s), PAN(s) 0x6469
+       -> Mixed legacy+R23 evidence on one PAN within this scan window (paper C12):
+          the legacy joiner leaks the shared network key
+          658b4f30a7bf8af139ec5e0f2cc02567, which also decrypts the R23 devices.
+          Confirm by watching this channel (--watch 12) for the full join.
+
+  Channel 11  [RECOVERED]  — 71 frames, 2 device(s), PAN(s) 0x097a
+       -> Legacy global-key join (paper C01): network key RECOVERABLE now =
+          6b66303f2158495f37c03d7e98632b86. Park here with --watch to live-decrypt
+          all traffic.
+
+  Channel 20  [PROTECTED(DLK)]  — 6222 frames, 0 device(s), PAN(s) 0x5064
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 22  [PROTECTED(DLK)]  — 459 frames, 0 device(s), PAN(s) 0x2a91, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 19  [PROTECTED(DLK)]  — 441 frames, 0 device(s), PAN(s) 0x1c72, 0x1eed
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (276 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 17  [PROTECTED(DLK)]  — 391 frames, 0 device(s), PAN(s) 0x43b8
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (259 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 15  [PROTECTED(DLK)]  — 218 frames, 0 device(s), PAN(s) 0x8836
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + AES-MMO-128, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 16  [PROTECTED(DLK)]  — 209 frames, 0 device(s), PAN(s) 0x1c72, 0x387e
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 14  [PROTECTED(DLK)]  — 187 frames, 0 device(s), PAN(s) 0x95d5, 0xa84b
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 21  [PROTECTED(DLK)]  — 162 frames, 0 device(s), PAN(s) 0x5064, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 13  [PROTECTED(DLK)]  — 131 frames, 0 device(s), PAN(s) 0x74d0, 0xb565
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0xFF/Anonymous Well-Known and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 18  [ESTABLISHED]  — 93 frames, 0 device(s), PAN(s) 0x387e
+       -> Established network, steady-state encrypted traffic, no join captured.
+          Supply its network key via --creds (nwk_key ...) to live-decrypt;
+          otherwise metadata-only: frame-counter / replay posture (paper C09).
+
+  RECOMMENDED: watch channel 12 first  ->  python3 zigbee_live_runner.py --watch 12
+
+Watch a channel now? enter channel number (or Enter to skip): 
+[+] done.
+
+================================================================================
+>>> PHASE 3 : LIVE WATCH — scan slot 11 (C01, legacy global-key join)
+ $ python3 apps/online/zigbee_live_runner.py --watch 11
+======================================================================================
+  Zigbee ONLINE commissioning-security monitor  (live companion to zigbee_trace_runner)
+  engine: zbsec.engine   public key: ZigBeeAlliance09  key-transport 4bab0f173e1434a2d572e1c1ef478782
+  interface: nrf802154_sniffer_/dev/ttyACM0
+  capture  : tshark -i nrf802154_sniffer_/dev/ttyACM0 --channel <ch> -a duration:<dwell> -w <tmp> -q
+  Credentials loaded: 2 network key(s), 3 install code(s) [CRC ok 3, bad 0], 1 passcode(s), 0 link key(s)
+  from: network_keys.txt, install_codes.txt
+======================================================================================
+======================================================================================
+  PHASE 1 — CHANNEL SCAN   (16 channels, ~0.62 s each, 10 s total)
+======================================================================================
+  ch   state    frames    data   PANs  devices        notes
+  ----------------------------------------------------------------------------------
+  11   RECOVERED      71      34      1  0x097a         legacy-key! join-cmd
+  12   MIXED-EXPOSED     275     172      1  0x6469         legacy-key! DLK-neg join-cmd
+  13   PROTECTED(DLK)     131      86      2  0x74d0,0xb565  DLK-neg
+  14   PROTECTED(DLK)     187     106      2  0x95d5,0xa84b  DLK-neg
+  15   PROTECTED(DLK)     218     132      1  0x8836         DLK-neg
+  16   PROTECTED(DLK)     209     123      2  0x1c72,0x387e  DLK-neg
+  17   PROTECTED(DLK)     391     293      1  0x43b8         DLK-neg
+  18   ESTABLISHED      93      47      1  0x387e         
+  19   PROTECTED(DLK)     441     332      2  0x1c72,0x1eed  DLK-neg
+  20   PROTECTED(DLK)    6222    3188      1  0x5064         DLK-neg
+  21   PROTECTED(DLK)     162     105      2  0x5064,0xcac6  DLK-neg rotation
+  22   PROTECTED(DLK)     459     251      2  0x2a91,0xcac6  DLK-neg rotation
+  23   idle          0       0      0  -              
+  24   idle          0       0      0  -              
+  25   idle          0       0      0  -              
+  26   idle          0       0      0  -              
+
+======================================================================================
+  PHASE 2 — TRAFFIC-ANALYSIS OPPORTUNITIES
+======================================================================================
+
+  Channel 12  [MIXED-EXPOSED]  — 275 frames, 2 device(s), PAN(s) 0x6469
+       -> Mixed legacy+R23 evidence on one PAN within this scan window (paper C12):
+          the legacy joiner leaks the shared network key
+          658b4f30a7bf8af139ec5e0f2cc02567, which also decrypts the R23 devices.
+          Confirm by watching this channel (--watch 12) for the full join.
+
+  Channel 11  [RECOVERED]  — 71 frames, 2 device(s), PAN(s) 0x097a
+       -> Legacy global-key join (paper C01): network key RECOVERABLE now =
+          6b66303f2158495f37c03d7e98632b86. Park here with --watch to live-decrypt
+          all traffic.
+
+  Channel 20  [PROTECTED(DLK)]  — 6222 frames, 0 device(s), PAN(s) 0x5064
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 22  [PROTECTED(DLK)]  — 459 frames, 0 device(s), PAN(s) 0x2a91, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 19  [PROTECTED(DLK)]  — 441 frames, 0 device(s), PAN(s) 0x1c72, 0x1eed
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (276 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 17  [PROTECTED(DLK)]  — 391 frames, 0 device(s), PAN(s) 0x43b8
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (259 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 15  [PROTECTED(DLK)]  — 218 frames, 0 device(s), PAN(s) 0x8836
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + AES-MMO-128, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 16  [PROTECTED(DLK)]  — 209 frames, 0 device(s), PAN(s) 0x1c72, 0x387e
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 14  [PROTECTED(DLK)]  — 187 frames, 0 device(s), PAN(s) 0x95d5, 0xa84b
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 21  [PROTECTED(DLK)]  — 162 frames, 0 device(s), PAN(s) 0x5064, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 13  [PROTECTED(DLK)]  — 131 frames, 0 device(s), PAN(s) 0x74d0, 0xb565
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0xFF/Anonymous Well-Known and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 18  [ESTABLISHED]  — 93 frames, 0 device(s), PAN(s) 0x387e
+       -> Established network, steady-state encrypted traffic, no join captured.
+          Supply its network key via --creds (nwk_key ...) to live-decrypt;
+          otherwise metadata-only: frame-counter / replay posture (paper C09).
+
+  RECOMMENDED: watch channel 12 first  ->  python3 zigbee_live_runner.py --watch 12
+
+======================================================================================
+  PHASE 3 — LIVE WATCH on channel 11  (2.0s windows)
+  Ctrl-C to stop.
+======================================================================================
+  [11:18:33] win 1: 71 frames | decrypt 33/33 (recovered key) | toggles 5
+        * device 0x9422 = 98a316fffe8f5510
+        * device 0x0000 = 98a316fffe8f551c
+        * TRANSPORT-KEY RECOVERED under ZBA09-transport: NETWORK KEY = 6b66303f2158495f37c03d7e98632b86  <-- legacy/exposed
+        * FRAME-COUNTER RESET on 10558ffeff16a398: 53 -> 0 (reboot?)
+  ----------------------------------------------------------------------------------
+  Devices seen : 2   key-sequences: [0]   rotation: no
+  Network key  : 6b66303f2158495f37c03d7e98632b86  (recovered)
+
+[+] done.
+
+================================================================================
+>>> PHASE 3 : LIVE WATCH — scan slot 20 (C09, R23.2 DLK, sealed)
+ $ python3 apps/online/zigbee_live_runner.py --watch 20
+======================================================================================
+  Zigbee ONLINE commissioning-security monitor  (live companion to zigbee_trace_runner)
+  engine: zbsec.engine   public key: ZigBeeAlliance09  key-transport 4bab0f173e1434a2d572e1c1ef478782
+  interface: nrf802154_sniffer_/dev/ttyACM0
+  capture  : tshark -i nrf802154_sniffer_/dev/ttyACM0 --channel <ch> -a duration:<dwell> -w <tmp> -q
+  Credentials loaded: 2 network key(s), 3 install code(s) [CRC ok 3, bad 0], 1 passcode(s), 0 link key(s)
+  from: network_keys.txt, install_codes.txt
+======================================================================================
+======================================================================================
+  PHASE 1 — CHANNEL SCAN   (16 channels, ~0.62 s each, 10 s total)
+======================================================================================
+  ch   state    frames    data   PANs  devices        notes
+  ----------------------------------------------------------------------------------
+  11   RECOVERED      71      34      1  0x097a         legacy-key! join-cmd
+  12   MIXED-EXPOSED     275     172      1  0x6469         legacy-key! DLK-neg join-cmd
+  13   PROTECTED(DLK)     131      86      2  0x74d0,0xb565  DLK-neg
+  14   PROTECTED(DLK)     187     106      2  0x95d5,0xa84b  DLK-neg
+  15   PROTECTED(DLK)     218     132      1  0x8836         DLK-neg
+  16   PROTECTED(DLK)     209     123      2  0x1c72,0x387e  DLK-neg
+  17   PROTECTED(DLK)     391     293      1  0x43b8         DLK-neg
+  18   ESTABLISHED      93      47      1  0x387e         
+  19   PROTECTED(DLK)     441     332      2  0x1c72,0x1eed  DLK-neg
+  20   PROTECTED(DLK)    6222    3188      1  0x5064         DLK-neg
+  21   PROTECTED(DLK)     162     105      2  0x5064,0xcac6  DLK-neg rotation
+  22   PROTECTED(DLK)     459     251      2  0x2a91,0xcac6  DLK-neg rotation
+  23   idle          0       0      0  -              
+  24   idle          0       0      0  -              
+  25   idle          0       0      0  -              
+  26   idle          0       0      0  -              
+
+======================================================================================
+  PHASE 2 — TRAFFIC-ANALYSIS OPPORTUNITIES
+======================================================================================
+
+  Channel 12  [MIXED-EXPOSED]  — 275 frames, 2 device(s), PAN(s) 0x6469
+       -> Mixed legacy+R23 evidence on one PAN within this scan window (paper C12):
+          the legacy joiner leaks the shared network key
+          658b4f30a7bf8af139ec5e0f2cc02567, which also decrypts the R23 devices.
+          Confirm by watching this channel (--watch 12) for the full join.
+
+  Channel 11  [RECOVERED]  — 71 frames, 2 device(s), PAN(s) 0x097a
+       -> Legacy global-key join (paper C01): network key RECOVERABLE now =
+          6b66303f2158495f37c03d7e98632b86. Park here with --watch to live-decrypt
+          all traffic.
+
+  Channel 20  [PROTECTED(DLK)]  — 6222 frames, 0 device(s), PAN(s) 0x5064
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 22  [PROTECTED(DLK)]  — 459 frames, 0 device(s), PAN(s) 0x2a91, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 19  [PROTECTED(DLK)]  — 441 frames, 0 device(s), PAN(s) 0x1c72, 0x1eed
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (276 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 17  [PROTECTED(DLK)]  — 391 frames, 0 device(s), PAN(s) 0x43b8
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> Repeated key negotiation (259 relay messages) in one window: a retry burst
+          typical of a credential mismatch (paper C06, C08); expect no key delivery.
+
+  Channel 15  [PROTECTED(DLK)]  — 218 frames, 0 device(s), PAN(s) 0x8836
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + AES-MMO-128, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 16  [PROTECTED(DLK)]  — 209 frames, 0 device(s), PAN(s) 0x1c72, 0x387e
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x02/Passcode and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 14  [PROTECTED(DLK)]  — 187 frames, 0 device(s), PAN(s) 0x95d5, 0xa84b
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 21  [PROTECTED(DLK)]  — 162 frames, 0 device(s), PAN(s) 0x5064, 0xcac6
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0x01/Install Code and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+       -> APS Switch-Key / multiple key-sequence numbers seen (paper C10): a key
+          rotation is happening — capture both epochs and the Switch-Key command.
+
+  Channel 13  [PROTECTED(DLK)]  — 131 frames, 0 device(s), PAN(s) 0x74d0, 0xb565
+       -> R23 DLK establishment in progress (paper C02–C05, C09–C13): key is SEALED
+          (CDH). You can characterise selector=0xFF/Anonymous Well-Known and
+          method=SPEKE/Curve25519 + SHA-256, and watch the relay/key-negotiation
+          handshake — but not recover the link key passively.
+
+  Channel 18  [ESTABLISHED]  — 93 frames, 0 device(s), PAN(s) 0x387e
+       -> Established network, steady-state encrypted traffic, no join captured.
+          Supply its network key via --creds (nwk_key ...) to live-decrypt;
+          otherwise metadata-only: frame-counter / replay posture (paper C09).
+
+  RECOMMENDED: watch channel 12 first  ->  python3 zigbee_live_runner.py --watch 12
+
+======================================================================================
+  PHASE 3 — LIVE WATCH on channel 20  (2.0s windows)
+  Ctrl-C to stop.
+======================================================================================
+  [11:18:34] win 1: 6222 frames
+        * device 0x0000 = f4ce36118420e086
+        * device 0x30f1 = f4ce36beb374a371
+        * DLK relay message (key negotiation)  (x13)
+        * Transport-Key present but SEALED (DLK) — not recoverable passively
+  ----------------------------------------------------------------------------------
+  Devices seen : 2   key-sequences: [0]   rotation: no
+  Network key  : not available (DLK sealed, or supply one via --creds)
+
+[+] done.

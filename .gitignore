@@ -1,0 +1,24 @@
+# Real lab secrets — NEVER commit. The tool creates these from examples/ on first
+# run; keep your real values here only.
+install_codes.txt
+creds.txt
+creds*.txt
+network_keys.txt
+credentials_lab.txt
+keys_codes.md
+capture_credentials_per_capture.md
+*.local.txt
+
+# Local, machine-specific configuration (contains your COM port / interface)
+zigbee_live.conf
+
+# Captures: ignore stray ones in the working dir, but keep the curated study set.
+*.pcap
+*.pcapng
+!captures/*.pcapng
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

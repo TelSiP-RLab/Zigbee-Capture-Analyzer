@@ -1,0 +1,42 @@
+C13 — Trust Center rejects legacy (global-key) join (device-side logs, excerpt)
+Run: PAN 0xb358, channel 16, 2026-11-12 21:51–21:54. Secret key material redacted.
+
+Setup
+  Coordinator : build_reject (DLK_TC_REJECT=1). zb_bdb_set_legacy_device_support NOT called
+                (stack default: Trust Center link-key update REQUIRED of every joiner).
+                ZB-3.0 key-negotiation method and PAKE passcode also disabled (defense-in-depth).
+  Client A    : R23 / DLK, EUI-64 f4:ce:36:be:b3:74:a3:71.
+  Client B    : legacy 3.0 (R22 behavior, global TC link key ZigBeeAlliance09),
+                EUI-64 f4:ce:36:af:7e:a0:0f:2f, no install code.
+
+Coordinator
+  <wrn> DLK_TC_REJECT (C13): legacy/ZB-3.0 key-neg method and PAKE passcode disabled;
+        TC link-key update left REQUIRED (stack default, zb_bdb_set_legacy_device_support
+        NOT called) -- a classic-only joiner is expected to fail authorization
+  Network formed, active NWK key (seq 0): <network key redacted>
+
+  >>> DLK JOIN AUTHORIZED <<<
+    Device EUI-64 : f4:ce:36:be:b3:74:a3:71
+    Short addr    : 0x086d
+    Auth method   : R23 DLK (Curve25519 ECDHE)
+    Auth status   : 0
+    NWK key sent  : <redacted>
+
+  >>> JOIN ATTEMPT NOT AUTHORIZED (signal OK, auth status != 0) <<<
+    Device EUI-64 : f4:ce:36:af:7e:a0:0f:2f
+    Short addr    : 0xed75
+    Auth method   : R21 TCLK (ZigBeeAlliance09)
+    Auth status   : 1
+    NWK key sent  : NOT LOGGED (authorization_status != 0, key delivery to this device is not confirmed)
+
+Client A (R23/DLK) console
+  Joined network successfully (PAN ID: 0xb358)
+  Lamp holds network key (seq 0): <redacted>        # matches coordinator
+
+Client B (legacy) console
+  Network steering was not successful (status: -1)   # rejoin attempt #1
+  Network steering was not successful (status: -1)   # rejoin attempt #2
+  Network steering was not successful (status: -1)   # rejoin attempt #3
+  Network steering was not successful (status: -1)   # rejoin attempt #4
+  Network steering was not successful (status: -1)   # rejoin attempt #5
+  Network steering was not successful (status: -1)   # rejoin attempt #6

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use these tools or captures, please cite them as below."
+title: "Zigbee Commissioning-Security Trace Tools"
+abstract: >-
+  Passive analysis tools comparing legacy Zigbee 3.0 global-key commissioning
+  against Zigbee R23 Dynamic Link Key (DLK) commissioning at the PHY and network
+  layers, with an offline capture analyzer and an online (live sniffer) monitor.
+type: software
+repository-code: "https://github.com/TelSiP-RLab/Zigbee-Capture-Analyzer"
+url: "https://github.com/TelSiP-RLab/Zigbee-Capture-Analyzer"
+authors:
+  - family-names: "Nannos"
+    given-names: "Evangelos"
+    affiliation: "TelSiP Research Laboratory, Department of Electrical and Electronic Engineering, University of West Attica"
+keywords:
+  - Zigbee
+  - IEEE 802.15.4
+  - IoT security
+  - wireless commissioning
+  - dynamic link key
+  - SPEKE
+license: GPL-3.0-or-later
+version: "1.0.2"
+date-released: "2026-11-22"

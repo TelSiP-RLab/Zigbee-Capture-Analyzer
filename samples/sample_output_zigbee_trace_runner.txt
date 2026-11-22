@@ -1,0 +1,654 @@
+================================================================================
+ SAMPLE OUTPUT — zigbee_trace_runner.py  (offline passive analyzer), release v1.0.2
+================================================================================
+ Reference artifact for the paper (Sections 5 and 10; Supplementary File S1).
+
+ Command (from the repository root):
+     python3 apps/offline/zigbee_trace_runner.py captures/*.pcapng --creds credentials_lab.txt --tlv
+
+ Input   : the 13 study captures in captures/ (C01–C13).
+ Creds   : the real lab install codes, passcode and console network keys. The
+           install-code values are redacted below ("<redacted>"); the run itself
+           used the real codes, so every "PSK-alone check" line was produced with
+           the CORRECT pre-shared secret. Network keys are never printed.
+ Note    : every value shown is read from the capture, derived from a supplied
+           credential, or marked "not recoverable".
+================================================================================
+
+======================================================================================
+  Zigbee passive commissioning-security trace runner
+  public key tried: ZigBeeAlliance09  (key-transport 4bab0f173e1434a2d572e1c1ef478782)
+======================================================================================
+
+### C01_Zigbee3.0_Legacy_GlobalKey_RECOVERED.pcapng
+    Capture      : 71 frames | channel 13 | PAN 0x097a | span 113.6 s
+    Devices      : 2 (0x0000=coordinator)  0x0000=98a316fffe8f551c, 0x9422=98a316fffe8f5510
+    Commissioning: DLK relay=0, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=0, recovered=1)
+       [RECOVERED] ZBA09-transport -> keytype=STANDARD_NWK  NETWORK-KEY=6b66303f2158495f37c03d7e98632b86  (dst 98a316fffe8f5510)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=×1 (e.g. 10558ffeff16a398: 53 -> 0, reboot?); rollback=NONE
+    App traffic  : recovered key decrypts 33/33 NWK frames
+                   app frames=9 (APS-secured=0, NWK-only=9); On/Off Toggles=5
+                   clusters: 0x0006×9
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : RECOVERED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C01_Zigbee3.0_Legacy_GlobalKey_RECOVERED.pcapng
+==============================================================================
+  [1] Base secret mode   : Legacy global/pre-shared TCLK
+      ZBA09 key-transport: 4bab0f173e1434a2d572e1c1ef478782
+  [4] Transport-Key MIC  : SUCCESS under public ZBA09-transport
+      Network key        : 6b66303f2158495f37c03d7e98632b86   <-- RECOVERED
+
+  R23 key-negotiation TLV decode  [C01_Zigbee3.0_Legacy_GlobalKey_RECOVERED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    no key-negotiation TLVs present (legacy or non-DLK capture)
+
+### C02_R23_DLK_WellKnownPSK_SHA256_PROTECTED.pcapng
+    Capture      : 131 frames | channel 16 | PAN 0xb565 | span 297.7 s
+    Devices      : 3 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x4416=f4ce36beb374a371, 0x99b5=f4ce36beb374a371
+    Commissioning: DLK relay=25, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 2 (protected=2, recovered=0)
+       [PROTECTED] 2 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=×1 (e.g. 71a374b3be36cef4: 4 -> 0, reboot?); rollback=NONE
+    App traffic  : matched key decrypts 50/55 NWK frames
+                   app frames=1 (APS-secured=0, NWK-only=1); On/Off Toggles=1
+                   clusters: 0x0006×1
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C02_R23_DLK_WellKnownPSK_SHA256_PROTECTED.pcapng
+==============================================================================
+  [1] Base secret mode   : Anonymous Well-Known (selector 0xFF)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      PSK (well-known)   : 5a6967426565416c6c69616e63653138  ('ZigBeeAlliance18', never transmitted)
+  [2] Curve25519 points  : A = bdc48428ab201d99284508b60a2b3eed425c204033b11842ffac1d9c72bf8242
+                           B = 27e592e85f3b7af854e64db3d7fe15ba01dd7cd58b8b60ac77aa5b14ce002768
+      Points observed    : 4 (4 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C02_R23_DLK_WellKnownPSK_SHA256_PROTECTED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0xFF  Anonymous Well-Known
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = bdc48428ab201d99284508b60a2b3eed425c204033b11842ffac1d9c72bf8242
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 27e592e85f3b7af854e64db3d7fe15ba01dd7cd58b8b60ac77aa5b14ce002768
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 0a76dd512b735f53618ba0ca19968adf194082ff61175a4bb5db0dd4eeb2237c
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 96aab64e334bbc19c334e2d936c1b0c52ede012611b6477f9980da34b2cdc948
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C03_R23_DLK_InstallCode_SHA256_PROTECTED.pcapng
+    Capture      : 187 frames | channel 16 | PAN 0x95d5 | span 169.4 s
+    Devices      : 3 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x46f0=f4ce36beb374a371, 0xbd6e=f4ce36beb374a371
+    Commissioning: DLK relay=12, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=1, recovered=0)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 83/91 NWK frames
+                   app frames=23 (APS-secured=0, NWK-only=23); On/Off Toggles=3
+                   clusters: 0x0000×4, 0x0006×17, 0x0008×2
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C03_R23_DLK_InstallCode_SHA256_PROTECTED.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = b57178f30f20e388baddf1b90650e7aa7ddf0bdb33a3b5c9197a197d7c83db70
+                           B = fa17e7d593b888d43de34ad95f8aefb94f267ab6ed2dd53eb763eec077c77612
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C03_R23_DLK_InstallCode_SHA256_PROTECTED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = b57178f30f20e388baddf1b90650e7aa7ddf0bdb33a3b5c9197a197d7c83db70
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = fa17e7d593b888d43de34ad95f8aefb94f267ab6ed2dd53eb763eec077c77612
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C04_R23_DLK_InstallCode_AES-MMO_PROTECTED.pcapng
+    Capture      : 218 frames | channel 16 | PAN 0x8836 | span 298.8 s
+    Devices      : 2 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0xe4dd=f4ce36beb374a371
+    Commissioning: DLK relay=12, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=1, recovered=0)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 117/117 NWK frames
+                   app frames=26 (APS-secured=0, NWK-only=26); On/Off Toggles=4
+                   clusters: 0x0000×4, 0x0006×20, 0x0008×2
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C04_R23_DLK_InstallCode_AES-MMO_PROTECTED.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x01 — SPEKE/Curve25519 + AES-MMO-128
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = 4921624ffae25f8a5e496678a95bea1c2a886a7c9bb63f778775fc6e1950673e
+                           B = 6da3724245315bf0cb6d9da0255f0bdc23bea8327179fb697635cb562660901b
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C04_R23_DLK_InstallCode_AES-MMO_PROTECTED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x01  SPEKE/Curve25519 + AES-MMO-128
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 4921624ffae25f8a5e496678a95bea1c2a886a7c9bb63f778775fc6e1950673e
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 6da3724245315bf0cb6d9da0255f0bdc23bea8327179fb697635cb562660901b
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C05_R23_DLK_Passcode_SHA256_PROTECTED.pcapng
+    Capture      : 209 frames | channel 16 | PAN 0x387e | span 289.9 s
+    Devices      : 2 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0xda8c=f4ce36beb374a371
+    Commissioning: DLK relay=12, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=1, recovered=0)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 105/108 NWK frames
+                   app frames=26 (APS-secured=0, NWK-only=26); On/Off Toggles=6
+                   clusters: 0x0000×4, 0x0006×20, 0x0008×2
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C05_R23_DLK_Passcode_SHA256_PROTECTED.pcapng
+==============================================================================
+  [1] Base secret mode   : Passcode (selector 0x02)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Passcode / PSK     : 0001e240
+  [2] Curve25519 points  : A = 0001af7f7ad40fd502e915d3b016a4394cb047f65e82c40fb69b1b1d944c4631
+                           B = 21583651a996d74afe9f50fdc4b2f32ed58e43740601a695e8a92b99e94e0f2a
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C05_R23_DLK_Passcode_SHA256_PROTECTED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x02  Passcode
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 0001af7f7ad40fd502e915d3b016a4394cb047f65e82c40fb69b1b1d944c4631
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 21583651a996d74afe9f50fdc4b2f32ed58e43740601a695e8a92b99e94e0f2a
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C06_R23_DLK_WrongInstallCode_NEGATIVE.pcapng
+    Capture      : 391 frames | channel 16 | PAN 0x43b8 | span 181.4 s
+    Devices      : 8 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x1ad7=f4ce36beb374a371, 0x3bd5=f4ce36beb374a371, 0x6a1e=f4ce36beb374a371, 0x7f24=f4ce36beb374a371, 0x82ea=f4ce36beb374a371
+    Commissioning: DLK relay=259, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 0 (protected=0, recovered=0)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 1 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 20/20 NWK frames
+                   app frames=0 (APS-secured=0, NWK-only=0); On/Off Toggles=0
+                   clusters: -
+    VERDICT      : NEG-CONTROL
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C06_R23_DLK_WrongInstallCode_NEGATIVE.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = e04eb9ea28c45f833fe19c71e591b0b22ee103f3400f308cc14ee2c1bdb02c16
+                           B = 5d0411a25958da7654960237096b3922b808461d9161ea653246a7962157a56f
+      Points observed    : 10 (10 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C06_R23_DLK_WrongInstallCode_NEGATIVE.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = e04eb9ea28c45f833fe19c71e591b0b22ee103f3400f308cc14ee2c1bdb02c16
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 5d0411a25958da7654960237096b3922b808461d9161ea653246a7962157a56f
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 63c9b05f4b1720fab37953ab86acf8654f67b18e06cfe4e723b7724056545f18
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 1c40e9c4792f9a88f16083181375296faaf41285bb433e7f97c3b50d8d1b1f71
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = f00f928b1b0b241ae36c0137c99b29361bd53b5928ec551864654a955007dd5e
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 650adf065d97b3245f221b0001ad4ea8b3a90a09642be9fc6974690b4c64f34d
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 8ae658b79e4c451fb94539bbb2a9c18e5f387091c88dfb764bd252c959eec40e
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 94aa27f99d709dc88a79d3209ddb9dcd9793e6bd38e111d08401b49cd8407e28
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 49a1f0c2e2d15093ff5c3fd56093a5301c5b7701a84fb5bb6c6a36ccd4164e23
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 3ce81e541571cf0db85aa5ab5cd41eecf5014ff552f5fb8b0c77bcec3101e20e
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C07_R23_DLK_NoInstallCode_NEGATIVE.pcapng
+    Capture      : 93 frames | channel 16 | PAN 0x387e | span 345.5 s
+    Devices      : 7 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x0aaf=f4ce36beb374a371, 0x21ce=f4ce36beb374a371, 0x2f46=f4ce36beb374a371, 0x5ac4=f4ce36beb374a371, 0xb59e=f4ce36beb374a371
+    Commissioning: DLK relay=0, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 0 (protected=0, recovered=0)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 1 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 35/35 NWK frames
+                   app frames=0 (APS-secured=0, NWK-only=0); On/Off Toggles=0
+                   clusters: -
+    VERDICT      : NEG-CONTROL
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C07_R23_DLK_NoInstallCode_NEGATIVE.pcapng
+==============================================================================
+  [1] Base secret mode   : none — negotiation did not complete (no key transported)
+  [4] Transport-Key MIC  : n/a — no Transport-Key present (negative control)
+
+  R23 key-negotiation TLV decode  [C07_R23_DLK_NoInstallCode_NEGATIVE.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    no key-negotiation TLVs present (legacy or non-DLK capture)
+
+### C08_R23_DLK_WrongPasscode_NEGATIVE.pcapng
+    Capture      : 441 frames | channel 16 | PAN 0x1c72 | span 338.0 s
+    Devices      : 9 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x028c=f4ce36beb374a371, 0x2e2d=f4ce36beb374a371, 0x3313=f4ce36beb374a371, 0x698b=f4ce36beb374a371, 0xda8c=f4ce36beb374a371
+    Commissioning: DLK relay=276, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 0 (protected=0, recovered=0)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 39/42 NWK frames
+                   app frames=0 (APS-secured=0, NWK-only=0); On/Off Toggles=0
+                   clusters: -
+    VERDICT      : NEG-CONTROL
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C08_R23_DLK_WrongPasscode_NEGATIVE.pcapng
+==============================================================================
+  [1] Base secret mode   : Passcode (selector 0x02)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Passcode / PSK     : 0001e240
+  [2] Curve25519 points  : A = a81da58abc7759342b2cc4ce9a5c9ef202bd4cac53edd47560cb36cf946c9145
+                           B = 42bb1a3d847347fc90ee1a1171df496c1153e027cf9928c6046076541a3d2d14
+      Points observed    : 10 (10 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C08_R23_DLK_WrongPasscode_NEGATIVE.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x02  Passcode
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = a81da58abc7759342b2cc4ce9a5c9ef202bd4cac53edd47560cb36cf946c9145
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 42bb1a3d847347fc90ee1a1171df496c1153e027cf9928c6046076541a3d2d14
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = faffebf8468cb8aaeb376e08ac7344a6e4bd2a01392c022f41a48426a5e74358
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 85c5fb1b77c97df5a87ea186dd2a1b350d5e3891a9ec869dc3b7d420fa47995f
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = a9e736d24e5839e4adb33499cf689c62f70bcdde0ed0dfad0775dbbfc464904c
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 828bea7e74b3bc550dfb4a65c7cb673d8685613ff8bda8c8c1d5b28104b26b7b
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 4512bd6a98caed3090252e21c00d0103165ca7f284c6803afac4cfd792b56c4d
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 5e80948e4ecb0f374898eb314d2725d11b57603fa7957e6732b4c93fc2328b0e
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = a92dd6e873b9ebfe68784fbc4c27620e56f155035b305a0fc805d25685167102
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = d77740babaab78c7b16aaed02d9a3635e89587598f7849382553f425c822cf7a
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C09_R23_FrameCounterReset_ReplayCheck.pcapng
+    Capture      : 6222 frames | channel 16 | PAN 0x5064 | span 623.6 s
+    Devices      : 2 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x30f1=f4ce36beb374a371
+    Commissioning: DLK relay=13, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=1, recovered=0)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 3172/3172 NWK frames
+                   app frames=1533 (APS-secured=0, NWK-only=1533); On/Off Toggles=500
+                   clusters: 0x0006×1533
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C09_R23_FrameCounterReset_ReplayCheck.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = 7a7618e8b15b9fc45391a7a1e901ca6027ba52285d0e0307ea4407b1b1f1b439
+                           B = 3771c0735c29479108ea451c0cca6bc7eadb0c205356453b5eb57ba5c5c81c53
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C09_R23_FrameCounterReset_ReplayCheck.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 7a7618e8b15b9fc45391a7a1e901ca6027ba52285d0e0307ea4407b1b1f1b439
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 3771c0735c29479108ea451c0cca6bc7eadb0c205356453b5eb57ba5c5c81c53
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C10_R23_NetworkKeyRotation_SwitchKey.pcapng
+    Capture      : 162 frames | channel 16 | PAN 0x5064 | span 259.2 s
+    Devices      : 3 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x30f1=f4ce36beb374a371, 0x5886=f4ce36beb374a371
+    Commissioning: DLK relay=14, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 1 (protected=1, recovered=0)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0, 1]  -> rotation present
+    Frame counts : 2 device(s) across 2 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 56/88 NWK frames
+                   app frames=16 (APS-secured=0, NWK-only=16); On/Off Toggles=4
+                   clusters: 0x0006×16
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C10_R23_NetworkKeyRotation_SwitchKey.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = 3b63520bd8600d344ed1bf752797b8e2edb61f203b56249cf6ee1be8581f0077
+                           B = 929db1cb2975ab94d7ff334ca5630a82827cf7b64a800343bc8493417bd3ab10
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C10_R23_NetworkKeyRotation_SwitchKey.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 3b63520bd8600d344ed1bf752797b8e2edb61f203b56249cf6ee1be8581f0077
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 929db1cb2975ab94d7ff334ca5630a82827cf7b64a800343bc8493417bd3ab10
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C11_R23_MultiClient_TwoJoiners_InstallCode.pcapng
+    Capture      : 459 frames | channel 16 | PAN 0x2a91 | span 779.7 s
+    Devices      : 4 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x288a=f4ce36beb374a371, 0x5886=f4ce36beb374a371, 0xbfda=f4ce36af7ea00f2f
+    Commissioning: DLK relay=25, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 2 (protected=2, recovered=0)
+       [PROTECTED] 2 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0, 1]  -> rotation present
+    Frame counts : 3 device(s) across 2 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : matched key decrypts 217/219 NWK frames
+                   app frames=38 (APS-secured=0, NWK-only=38); On/Off Toggles=10
+                   clusters: 0x0006×38
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C11_R23_MultiClient_TwoJoiners_InstallCode.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = b1bb2443922e4ec0c9b0dbaa5d0d980b45b3c338a2839709ffeb128db179cb35
+                           B = 2cf7de168ab90addb1d7e153ff5e5cc2e1bd6d9024deee8ff5e513bc7b865952
+      Points observed    : 4 (4 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SEALED — no public key or supplied PSK opens it
+      PSK-alone check    : the CORRECT pre-shared secret also fails (tried ZBA09 + supplied PSK),
+                           protecting key also depends on the ephemeral exchange
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C11_R23_MultiClient_TwoJoiners_InstallCode.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:af:7e:a0:0f:2f
+        point (32B)  = b1bb2443922e4ec0c9b0dbaa5d0d980b45b3c338a2839709ffeb128db179cb35
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 2cf7de168ab90addb1d7e153ff5e5cc2e1bd6d9024deee8ff5e513bc7b865952
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 1ea2903f20d7545cd06298b9828b8f596709127dff4da0c19ec5af8154851c0a
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 037cd106542e22494e8bbca61b0e1ada3c0125c691e1593f3122b1dfd5fabe21
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C12_Mixed_Legacy+R23_MIXED-EXPOSED.pcapng
+    Capture      : 275 frames | channel 16 | PAN 0x6469 | span 287.7 s
+    Devices      : 3 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x694a=f4ce36af7ea00f2f, 0xae5c=f4ce36beb374a371
+    Commissioning: DLK relay=12, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 2 (protected=1, recovered=1)
+       [RECOVERED] ZBA09-transport -> keytype=STANDARD_NWK  NETWORK-KEY=658b4f30a7bf8af139ec5e0f2cc02567  (dst f4ce36af7ea00f2f)
+       [PROTECTED] 1 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 3 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    App traffic  : recovered key decrypts 156/156 NWK frames
+                   app frames=28 (APS-secured=0, NWK-only=28); On/Off Toggles=8
+                   clusters: 0x0006×28
+                   -> no APS application-layer isolation: recovered/known key reads all app traffic
+    VERDICT      : MIXED-EXPOSED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C12_Mixed_Legacy+R23_MIXED-EXPOSED.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = ed14f60e02b41cd0bc0d73cdf6bde384d43a264e415e9a2a80b888a0da46c51c
+                           B = 18dc199981f71dd52ace32e473f01b0f2df5d6659efb939e43b1640dee300e43
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SUCCESS under ZBA09-transport — this session is NOT DLK-sealed
+      Network key        : 658b4f30a7bf8af139ec5e0f2cc02567
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C12_Mixed_Legacy+R23_MIXED-EXPOSED.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = ed14f60e02b41cd0bc0d73cdf6bde384d43a264e415e9a2a80b888a0da46c51c
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 18dc199981f71dd52ace32e473f01b0f2df5d6659efb939e43b1640dee300e43
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+### C13_Mitigation_LegacyRefused_TCLinkKeyRequired.pcapng
+    Capture      : 345 frames | channel 16 | PAN 0xb358 | span 272.3 s
+    Devices      : 5 (0x0000=coordinator)  0x0000=f4ce36118420e086, 0x086d=f4ce36beb374a371, 0x0b6c=f4ce36af7ea00f2f, 0xb355=f4ce36af7ea00f2f, 0xed75=f4ce36af7ea00f2f
+    Commissioning: DLK relay=12, key-neg=0; APS Switch-Key(rotation)=0
+    Transport-Key: 7 (protected=7, recovered=0)
+       [PROTECTED] 7 sealed (opened by no public key; DLK-negotiated where a DLK join is present)
+    Key lifecycle: NWK key-seq seen=[0]
+    Frame counts : 2 device(s) across 1 key-epoch(s); reset=none; rollback=NONE
+    VERDICT      : PROTECTED
+
+==============================================================================
+  CREDENTIAL / CRYPTO DETAIL — C13_Mitigation_LegacyRefused_TCLinkKeyRequired.pcapng
+==============================================================================
+  [1] Base secret mode   : Install Code (selector 0x01)
+      Negotiation method : 0x02 — SPEKE/Curve25519 + SHA-256
+      Install code       : <redacted>  (CRC computed)
+      AES-MMO hash (legacy TCLK derivation): <redacted>
+  [2] Curve25519 points  : A = 357477eed8b99ba475c4aa9ca3c49d6f885256ad51f8a916721d5bb4ab5aa654
+                           B = 7025e3a4fc2a298daaef76f1ae42f12e3b4b7260c94aeea41d3667007d17556f
+      Points observed    : 2 (2 unique — no repetition)
+      SPEKE secret Z     : NOT RECOVERABLE from a passive capture (needs an ephemeral
+                           private scalar; deriving Z from A,B is the CDH problem)
+  [3] Dynamic link key   : NOT RECOVERABLE passively (supply via --creds link_key to verify)
+  [4] Transport-Key MIC  : SUCCESS under install-code-raw-derived — this session is NOT DLK-sealed
+      Network key        : c07523c293d70cbe9c0ce61d2144ffc1
+      Observed sequence  : key negotiation
+
+  R23 key-negotiation TLV decode  [C13_Mitigation_LegacyRefused_TCLinkKeyRequired.pcapng]
+  (TLV = Tag | Length[=len-1] | Value)
+    Key-Negotiation Node TLV   tag=0x00 len=10B
+        method   = 0x02  SPEKE/Curve25519 + SHA-256
+        selector = 0x01  Install Code
+        EUI-64   = f4:ce:36:11:84:20:e0:86
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:be:b3:74:a3:71
+        point (32B)  = 357477eed8b99ba475c4aa9ca3c49d6f885256ad51f8a916721d5bb4ab5aa654
+    Curve25519 Public Point TLV  tag=0x00 len=40B
+        owner EUI-64 = f4:ce:36:11:84:20:e0:86
+        point (32B)  = 7025e3a4fc2a298daaef76f1ae42f12e3b4b7260c94aeea41d3667007d17556f
+    Fragmentation Parameters TLV  tag=0x47 len=5B
+        NWK addr=0x0000  options=0x01  max incoming transfer=1613 B
+
+======================================================================================
+  SUMMARY  (13 captures)
+  file                                         verdict       ch   pan      recovered-key
+  ----------------------------------------------------------------------------------
+  C01_Zigbee3.0_Legacy_GlobalKey_RECOVERED.pca RECOVERED     13   0x097a   6b66303f2158…
+  C02_R23_DLK_WellKnownPSK_SHA256_PROTECTED.pc PROTECTED     16   0xb565   -
+  C03_R23_DLK_InstallCode_SHA256_PROTECTED.pca PROTECTED     16   0x95d5   -
+  C04_R23_DLK_InstallCode_AES-MMO_PROTECTED.pc PROTECTED     16   0x8836   -
+  C05_R23_DLK_Passcode_SHA256_PROTECTED.pcapng PROTECTED     16   0x387e   -
+  C06_R23_DLK_WrongInstallCode_NEGATIVE.pcapng NEG-CONTROL   16   0x43b8   -
+  C07_R23_DLK_NoInstallCode_NEGATIVE.pcapng    NEG-CONTROL   16   0x387e   -
+  C08_R23_DLK_WrongPasscode_NEGATIVE.pcapng    NEG-CONTROL   16   0x1c72   -
+  C09_R23_FrameCounterReset_ReplayCheck.pcapng PROTECTED     16   0x5064   -
+  C10_R23_NetworkKeyRotation_SwitchKey.pcapng  PROTECTED     16   0x5064   -
+  C11_R23_MultiClient_TwoJoiners_InstallCode.p PROTECTED     16   0x2a91   -
+  C12_Mixed_Legacy+R23_MIXED-EXPOSED.pcapng    MIXED-EXPOSED 16   0x6469   658b4f30a7bf…
+  C13_Mitigation_LegacyRefused_TCLinkKeyRequir PROTECTED     16   0xb358   -
+
+[+] Analysis complete.

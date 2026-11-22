@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zbsec"
+version = "1.0.2"
+description = "Passive Zigbee commissioning-security trace tools (PHY/NWK): Zigbee 3.0 global-key vs R23 DLK."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Evangelos Nannos" }]
+dependencies = ["cryptography>=41.0"]
+
+[project.urls]
+Homepage = "https://github.com/TelSiP-RLab/Zigbee-Capture-Analyzer"
+Repository = "https://github.com/TelSiP-RLab/Zigbee-Capture-Analyzer"
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5"]
+test = ["pytest>=7"]   # nicer USB/COM detection for the live tool
+
+[tool.setuptools]
+packages = ["zbsec"]

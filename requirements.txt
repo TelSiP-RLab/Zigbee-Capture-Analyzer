@@ -1,0 +1,6 @@
+# Core dependency (both tools)
+cryptography>=41.0
+
+# Optional: nicer USB/COM device detection for the live tool's first-run wizard.
+# The tool works without it (falls back to `tshark -D`).
+pyserial>=3.5

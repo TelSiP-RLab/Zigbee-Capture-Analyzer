@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Fake `tshark` for hardware-free testing of zigbee_live_runner.py.
+   - `tshark -D`         -> advertises a virtual nRF 802.15.4 sniffer interface
+   - capture invocation  -> serves ../captures/C<NN>.pcapng for the requested channel
+   Put this directory first on PATH (tests/run_tests.sh does so). No real sniffer,
+   no Wireshark required. The frames and verdicts match a live session; only the
+   frame source differs."""
+import sys, os, shutil, glob
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CAPDIR = os.path.normpath(os.path.join(HERE, "..", "..", "captures"))
+
+# channel -> capture, chosen for a broad spread of verdicts
+CH_MAP = {
+    11: "C01", 12: "C12", 13: "C02", 14: "C03", 15: "C04", 16: "C05",
+    17: "C06", 18: "C07", 19: "C08", 20: "C09", 21: "C10", 22: "C11",
+}
+
+def cap_for(ch):
+    pref = CH_MAP.get(int(ch))
+    if not pref:
+        return None
+    hits = glob.glob(os.path.join(CAPDIR, pref + "_*.pcapng"))
+    return hits[0] if hits else None
+
+def empty_pcapng(path):
+    import struct
+    open(path, "wb").write(struct.pack("<IIIHHqI", 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28))
+
+def main():
+    a = sys.argv[1:]
+    if "-D" in a:
+        print("1. nrf802154_sniffer_/dev/ttyACM0 (nRF Sniffer for 802.15.4)")
+        print("2. eth0")
+        return
+    ch = out = None
+    for i, x in enumerate(a):
+        if x == "--channel" and i + 1 < len(a): ch = a[i + 1]
+        if x == "-w" and i + 1 < len(a):        out = a[i + 1]
+    if out:
+        src = cap_for(ch) if ch else None
+        if src and os.path.isfile(src):
+            shutil.copyfile(src, out)
+        else:
+            empty_pcapng(out)
+
+if __name__ == "__main__":
+    main()

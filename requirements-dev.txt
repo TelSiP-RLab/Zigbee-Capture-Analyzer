@@ -1,0 +1,3 @@
+# Test dependencies (CI and local): pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=7

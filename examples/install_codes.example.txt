@@ -1,0 +1,31 @@
+# =============================================================================
+#  install_codes.example.txt  —  PROVISIONING SECRETS (install codes + passcodes)
+# =============================================================================
+#  These are the PRE-SHARED secrets a device presents DURING the R23 join
+#  (before it has a network key). They come off the device label / QR code
+#  (install code) or are configured as a joining PIN (passcode).
+#
+#  >>> THE VALUES BELOW ARE DEMO / FAKE. They let the tool run out of the box. <<<
+#  >>> Replace them with YOUR device's real values before a live session.     <<<
+#
+#  On first run the tool copies this file to  install_codes.txt  (git-ignored),
+#  so your real secrets never land in version control. Edit install_codes.txt,
+#  not this .example file.
+#
+#  Format — one entry per line, '#' starts a comment, fields are space-separated:
+#     install_code  <hex-body>[<2-byte-CRC>]   [owner-EUI64]
+#     passcode      <hex>                       [owner-EUI64]
+#  Notes:
+#    * install code: 16-byte body; the trailing 2-byte CRC-16/X-25 is optional
+#      (the tool appends/verifies it). 6/8/12-byte codes are also accepted.
+#    * passcode: the joining PIN as hex bytes (e.g. PIN 123456 -> 0001E240).
+#    * owner EUI-64 is optional; it just labels which joiner the secret belongs to.
+# -----------------------------------------------------------------------------
+
+# --- DEMO install codes (valid CRCs; replace with real ones) ---
+install_code  11111111111111111111111111111111ACE1    # DEMO lamp
+install_code  22222222222222222222222222222222A333    # DEMO switch
+install_code  0123456789ABCDEF0123456789ABCDEFE7B8     # DEMO sensor
+
+# --- DEMO passcodes ---
+passcode      0001E240                                 # DEMO PIN 123456

@@ -1,0 +1,31 @@
+# =============================================================================
+# lab_install_codes.txt — PUBLISHED provisioning secrets of the study testbed
+# =============================================================================
+# These are the REAL install codes and passcodes configured on the laboratory
+# devices that produced captures C01–C13. They are published deliberately so that
+# the install-code and passcode rows of Table 5 and Table A2 of the paper can be
+# checked independently. The devices are lab-only; no deployed network uses them.
+#
+# Format: the same as the --creds file of the analyzer (install_code / passcode),
+# so this file can be passed directly:
+#   python3 apps/offline/zigbee_trace_runner.py captures/*.pcapng --creds docs/lab_install_codes.txt
+# and Table A2 can be reproduced with:
+#   python3 tools/reproduce_table_a2.py
+#
+# Install codes are the 16-octet bodies; the device appends a CRC-16/X-25.
+# -----------------------------------------------------------------------------
+
+# install code A — joiner 1 (EUI-64 f4:ce:36:be:b3:74:a3:71); C03–C06 (joiner), C09–C13
+install_code 7275A2AEAD7D1C96B80E6DC87EEDC4FF f4ce36beb374a371     # CRC 3B B2
+
+# install code B — joiner 2 (EUI-64 f4:ce:36:af:7e:a0:0f:2f); C11 second joiner
+install_code AD08B1566625C8A78E65E7046936F45A f4ce36af7ea00f2f
+
+# wrong install code registered at the Trust Center in the negative control C06
+# (first octet differs from code A); the joiner kept code A
+install_code 8D75A2AEAD7D1C96B80E6DC87EEDC4FF
+
+# passcodes: PIN 123456 (C05 both devices; C08 joiner) and the wrong PIN 999999
+# registered at the Trust Center in C08
+passcode 0001E240
+passcode 000F423F

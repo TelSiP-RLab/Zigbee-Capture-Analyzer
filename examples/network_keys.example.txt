@@ -1,0 +1,29 @@
+# =============================================================================
+#  network_keys.example.txt  —  RUNTIME KEYS (network keys + negotiated link keys)
+# =============================================================================
+#  These are the keys used to DECRYPT traffic AFTER a device has joined:
+#    * network key : the shared 128-bit key the Trust Center distributes; read it
+#                    from a device/coordinator console. The tool auto-matches each
+#                    key to the right network by MIC, so the PAN label is only a
+#                    hint and does not have to be exact.
+#    * link key    : a DLK negotiated per device (read from the device console).
+#                    Grouped here because, like the network key, it is runtime
+#                    decryption material rather than a provisioning secret.
+#
+#  >>> THE VALUES BELOW ARE DEMO / FAKE and will NOT decrypt real traffic.      <<<
+#  >>> Replace them with keys exported from YOUR coordinator/device console.    <<<
+#
+#  On first run the tool copies this file to  network_keys.txt  (git-ignored),
+#  so your real keys never land in version control. Edit network_keys.txt.
+#
+#  Format — one entry per line, '#' starts a comment:
+#     nwk_key   0x<PAN>   <32-hex network key>
+#     link_key  <owner-EUI64>   <32-hex link key>
+# -----------------------------------------------------------------------------
+
+# --- DEMO network keys (random; for format illustration only) ---
+nwk_key  0x1234  00112233445566778899AABBCCDDEEFF   # DEMO network A
+nwk_key  0x5678  FFEEDDCCBBAA99887766554433221100   # DEMO network B
+
+# --- DEMO link key (optional; only if you read one from a device console) ---
+# link_key  f4ce36beb374a371  0123456789ABCDEF0123456789ABCDEF   # DEMO joiner
