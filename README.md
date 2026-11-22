@@ -115,8 +115,7 @@ bash tests/run_tests.sh
 ```
 A fake `tshark` replays the committed captures as live channels, so the whole
 offline + online pipeline — scan, propose, live key recovery and decryption — is
-checked end to end without a dongle. The same script runs in CI on every push
-(`.github/workflows/ci.yml`).
+checked end to end without a dongle.
 
 ---
 
@@ -153,8 +152,6 @@ join (key recovered), the R23 DLK variants (well-known / install-code / passcode
 AES-MMO and SHA-256 methods), the negative controls (wrong/absent credential), a
 frame-counter reset, a network-key rotation, a multi-client join, and the mixed-stack
 legacy admission. From these, the legacy and mixed-network keys are recoverable passively;
-the DLK network keys are not. A thirteenth capture (`C13`) records the mitigation: a
-Trust Center that requires a link-key update of every joiner refuses the legacy device,
 and no key is exposed (redacted device-side log: `docs/C13_authorization_log_excerpt.txt`). The full testbed, the per-capture matrix, and the
 study's outcomes are written up in **`docs/testbed.md`**.
 

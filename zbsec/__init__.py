@@ -6,4 +6,4 @@ source of truth for the cryptography.
 """
 from . import engine  # noqa: F401
 __all__ = ["engine"]
-__version__ = "1.0.2"
+__version__ = "1.0.0"

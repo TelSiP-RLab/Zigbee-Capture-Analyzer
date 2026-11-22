@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zbsec"
-version = "1.0.2"
+version = "1.0.0"
 description = "Passive Zigbee commissioning-security trace tools (PHY/NWK): Zigbee 3.0 global-key vs R23 DLK."
 readme = "README.md"
 requires-python = ">=3.8"
